@@ -3,161 +3,117 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#17141f">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#d9edf7">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Archive">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; img-src 'self' data: blob:; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'self'">
-<title>Archive</title>
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Twitterアーカイブ">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'self'">
+<title>Twitter Archive</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<header class="app-header">
-  <h1>Archive</h1>
-  <button id="lock-button" type="button" class="ghost-button" hidden>ロック</button>
-</header>
+<!-- パスワード入口（独立版で足す部分） -->
+    <div id="gate" class="gate">
+      <header class="topbar">
+        <div class="wrap topbar-in">
+          <div class="ribbon">archive</div>
+          <p class="topbar-note">ツイートをブログ形式で保存</p>
+          <span class="topbar-total" data-total-tweets></span>
+        </div>
+      </header>
+      <main class="gate-main">
+        <form id="gate-form" class="card gate-card" method="post" action="#">
+          <h1>Twitter Archive</h1>
+          <label for="gate-user">ユーザー名</label>
+          <input id="gate-user" name="username" type="text" value="archive" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" />
+          <label for="gate-pass">パスワード</label>
+          <input id="gate-pass" name="password" type="password" autocomplete="current-password" />
+          <button type="button" id="gate-open-btn" class="gate-open">開く</button>
+          <p id="gate-status" class="gate-status" role="status" aria-live="polite"></p>
+          <p class="gate-note">データはこの端末の中で復号されます。パスワードはどこにも送信されません。</p>
+        </form>
+      </main>
+    </div>
 
-<main>
-  <!-- ロック画面 -->
-  <section id="unlock-view" class="unlock-card" aria-labelledby="unlock-heading">
-    <h2 id="unlock-heading">パスワードを入力</h2>
-    <p class="muted">データはこの端末の中で復号されます。パスワードはどこにも送信されません。</p>
-    <form id="unlock-form" method="post" action="#">
-      <label for="username">ユーザー名</label>
-      <input id="username" name="username" type="text" value="archive"
-             autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false">
-      <label for="password">パスワード</label>
-      <input id="password" name="password" type="password"
-             autocomplete="current-password" required>
-      <button id="unlock-button" type="submit" class="primary-button">開く</button>
-      <p id="unlock-status" class="status" role="status" aria-live="polite"></p>
-    </form>
-    <p class="muted small">iCloudキーチェーンに保存すると、次回からFace IDで自動入力できます。</p>
-  </section>
+    <!-- 本体（現在のスペースと同じデザイン・仕様） -->
+    <div id="app" hidden>
+      <header class="topbar">
+        <div class="wrap topbar-in">
+          <div class="ribbon">archive</div>
+          <p class="topbar-note">ツイートをブログ形式で保存</p>
+          <span class="topbar-total" data-total-tweets></span>
+        </div>
+      </header>
 
-  <!-- 本体 -->
-  <section id="app-view" hidden>
-    <nav class="tabs" aria-label="表示切替">
-      <button type="button" data-tab="date" class="tab is-active">日付</button>
-      <button type="button" data-tab="calendar" class="tab">カレンダー</button>
-      <button type="button" data-tab="search" class="tab">検索</button>
-      <button type="button" data-tab="ranking" class="tab">ランキング</button>
-      <button type="button" data-tab="words" class="tab">頻出ワード</button>
-      <button type="button" data-tab="daylio" class="tab">Daylio</button>
-      <button type="button" data-tab="likes" class="tab">いいね</button>
-      <button type="button" data-tab="stars" class="tab">★</button>
-    </nav>
-
-    <p id="app-status" class="status" role="status" aria-live="polite"></p>
-
-    <!-- 日付 -->
-    <section id="panel-date" class="panel">
-      <div class="toolbar">
-        <button type="button" id="prev-day" class="ghost-button" aria-label="前の日">‹ 前の日</button>
-        <input type="date" id="date-picker" aria-label="日付">
-        <button type="button" id="next-day" class="ghost-button" aria-label="次の日">次の日 ›</button>
+      <div class="stickybar">
+        <div class="wrap stickybar-in">
+          <div class="searchform" data-search-form>
+            <label class="sr-only" for="search-input-mobile">ツイート検索</label>
+            <input id="search-input-mobile" type="search" placeholder="ツイート検索" class="searchinput" data-search-input />
+            <button type="button" class="btn-teal" data-search-btn>検索</button>
+            <button type="button" id="cal-toggle" class="btn-white" aria-expanded="false" aria-label="カレンダーを開く">カレンダー ▾</button>
+          </div>
+          <button type="button" class="backlink" data-clear-search hidden>← 日付表示に戻る</button>
+          <div id="mobile-cal" class="cal-slot" hidden></div>
+        </div>
       </div>
-      <h2 id="date-heading" class="panel-heading"></h2>
-      <div id="date-results"></div>
-    </section>
 
-    <!-- カレンダー -->
-    <section id="panel-calendar" class="panel" hidden>
-      <div class="toolbar">
-        <button type="button" id="prev-month" class="ghost-button" aria-label="前の月">‹</button>
-        <input type="month" id="month-picker" aria-label="年月">
-        <button type="button" id="next-month" class="ghost-button" aria-label="次の月">›</button>
+      <div class="wrap wrap-main mainwrap">
+        <section class="card profile">
+          <div class="profile-band">
+            <span class="profile-row">
+              <span id="profile-avatar"></span>
+              <p class="profile-name">めり</p>
+            </span>
+          </div>
+          <dl class="stats3">
+            <div><dt>ツイート数</dt><dd id="stat-tweets">-</dd></div>
+            <div><dt>アーカイブ</dt><dd id="stat-years">-</dd></div>
+            <div><dt>Daylio記録</dt><dd id="stat-daylio">-</dd></div>
+          </dl>
+        </section>
+
+        <nav class="nav" aria-label="表示切替" id="main-nav"></nav>
+
+        <div class="layout">
+          <div class="col-main">
+            <div id="date-controls"></div>
+            <main class="card content" id="content"></main>
+          </div>
+          <aside class="sidebar">
+            <section class="card side-card">
+              <h3>Search</h3>
+              <div class="searchform" data-search-form>
+                <label class="sr-only" for="search-input">ツイート検索</label>
+                <input id="search-input" type="search" placeholder="ツイート検索" class="searchinput" data-search-input />
+                <button type="button" class="btn-teal" data-search-btn>検索</button>
+              </div>
+              <button type="button" class="backlink" data-clear-search hidden>← 日付表示に戻る</button>
+            </section>
+            <div id="side-cal"></div>
+            <section class="card archives">
+              <h3>Archives</h3>
+              <ul id="archives-list"></ul>
+            </section>
+          </aside>
+        </div>
+
+        <footer>
+          <nav class="footnav" aria-label="その他" id="foot-nav"></nav>
+          <p class="foot-note">Twitter Archive — 過去のツイートとDaylioの記録</p>
+          <button type="button" id="lock-btn" class="lock-link">ロック</button>
+        </footer>
       </div>
-      <h2 id="calendar-heading" class="panel-heading"></h2>
-      <div id="calendar-grid" class="calendar-grid" role="grid" aria-label="投稿カレンダー"></div>
-      <div class="calendar-legend">
-        <span>少</span>
-        <span class="legend-bar" aria-hidden="true"></span>
-        <span>多</span>
-        <span class="legend-note">二重リング＝選択日、点＝今日</span>
-      </div>
-      <div id="calendar-day-results"></div>
-    </section>
 
-    <!-- 検索 -->
-    <section id="panel-search" class="panel" hidden>
-      <form id="search-form" class="search-form">
-        <input type="search" id="search-input" placeholder="キーワード" aria-label="検索キーワード"
-               autocapitalize="none" autocorrect="off">
-        <select id="search-scope" aria-label="検索対象">
-          <option value="tweets">投稿</option>
-          <option value="likes">いいね</option>
-        </select>
-        <button type="submit" class="primary-button compact">検索</button>
-        <button type="button" id="search-cancel" class="ghost-button" hidden>中止</button>
-      </form>
-      <p id="search-status" class="status" role="status" aria-live="polite"></p>
-      <div id="search-results"></div>
-    </section>
-
-    <!-- ランキング -->
-    <section id="panel-ranking" class="panel" hidden>
-      <h2 class="panel-heading">いいね数ランキング</h2>
-      <div id="ranking-results"></div>
-    </section>
-
-    <!-- 頻出ワード -->
-    <section id="panel-words" class="panel" hidden>
-      <div class="toolbar">
-        <label for="words-scope">範囲</label>
-        <select id="words-scope"></select>
-      </div>
-      <h2 class="panel-heading">頻出ワード</h2>
-      <div id="words-results"></div>
-    </section>
-
-    <!-- Daylio -->
-    <section id="panel-daylio" class="panel" hidden>
-      <h2 class="panel-heading">Daylio集計</h2>
-      <div id="daylio-summary"></div>
-      <div class="toolbar">
-        <label for="daylio-month">月</label>
-        <input type="month" id="daylio-month">
-        <button type="button" id="daylio-show-all" class="ghost-button">すべて表示</button>
-      </div>
-      <div id="daylio-results"></div>
-    </section>
-
-    <!-- いいね -->
-    <section id="panel-likes" class="panel" hidden>
-      <div class="toolbar wrap">
-        <label for="likes-account">アカウント</label>
-        <select id="likes-account"></select>
-        <label for="likes-year">年</label>
-        <select id="likes-year"></select>
-        <button type="button" id="likes-load" class="primary-button compact">表示</button>
-      </div>
-      <p id="likes-status" class="status" role="status" aria-live="polite"></p>
-      <div id="likes-results"></div>
-    </section>
-
-    <!-- ★ -->
-    <section id="panel-stars" class="panel" hidden>
-      <h2 class="panel-heading">★ お気に入り</h2>
-      <p class="muted small">★はこの端末のlocalStorageだけに保存されます。SafariのWebサイトデータを削除すると消えるので、ときどきJSONに書き出して保管してください。</p>
-      <div class="toolbar wrap">
-        <button type="button" id="stars-export" class="ghost-button">JSONに書き出す</button>
-        <label class="ghost-button file-label" for="stars-import">JSONを読み込む</label>
-        <input type="file" id="stars-import" accept="application/json,.json" hidden>
-      </div>
-      <p id="stars-status" class="status" role="status" aria-live="polite"></p>
-      <div id="stars-results"></div>
-    </section>
-  </section>
-</main>
-
-<footer class="app-footer muted small">
-  サーバーには暗号文だけが置かれています。復号と表示はこの端末の中だけで行われます。
-</footer>
-
+      <div id="sheet-slot"></div>
+      <button type="button" id="float-btn" class="float-btn at-top" aria-label="最下部へ移動">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>
+      </button>
+    </div>
 <script src="app.js" defer></script>
 </body>
 </html>

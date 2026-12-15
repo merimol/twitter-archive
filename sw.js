@@ -1,10 +1,12 @@
 "use strict";
 /*
- * Service Worker: アプリ本体と「暗号文」シャードをキャッシュしてオフライン表示を可能にする。
- * 復号済みデータやパスワードは一切キャッシュしない（キャッシュに入るのは暗号文のまま）。
- * データを更新したら CACHE_VERSION を上げること。
+ * Service Worker v2（スペース通りUI）
+ * - アプリ本体（shell）はネットワーク優先。差し替え直後から新しい画面が出る。
+ * - 暗号文シャードは別キャッシュにキャッシュ優先で残す（UI更新で再ダウンロードしない）。
+ * - 復号済みデータやパスワードは一切キャッシュしない。
  */
-const CACHE_VERSION = "archive-v1";
+const SHELL_CACHE = "archive-shell-v2";
+const DATA_CACHE = "archive-data-v1";
 const SHELL = [
   "./",
   "./index.html",
@@ -18,7 +20,7 @@ const SHELL = [
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_VERSION)
+    caches.open(SHELL_CACHE)
       .then((cache) => cache.addAll(SHELL))
       .then(() => self.skipWaiting())
   );
@@ -28,7 +30,8 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys()
       .then((keys) => Promise.all(
-        keys.filter((k) => k !== CACHE_VERSION).map((k) => caches.delete(k))
+        keys.filter((k) => k !== SHELL_CACHE && k !== DATA_CACHE)
+          .map((k) => caches.delete(k))
       ))
       .then(() => self.clients.claim())
   );
@@ -38,13 +41,13 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
   if (event.request.method !== "GET" || url.origin !== self.location.origin) return;
 
-  // manifest は更新を拾うためネットワーク優先（失敗時はキャッシュ）
+  // manifest はネットワーク優先（失敗時はキャッシュ）
   if (url.pathname.endsWith("/data/manifest.json")) {
     event.respondWith(
       fetch(event.request)
         .then((res) => {
           const copy = res.clone();
-          caches.open(CACHE_VERSION).then((cache) => cache.put(event.request, copy));
+          caches.open(DATA_CACHE).then((cache) => cache.put(event.request, copy));
           return res;
         })
         .catch(() => caches.match(event.request))
@@ -60,7 +63,7 @@ self.addEventListener("fetch", (event) => {
         return fetch(event.request).then((res) => {
           if (res.ok) {
             const copy = res.clone();
-            caches.open(CACHE_VERSION).then((cache) => cache.put(event.request, copy));
+            caches.open(DATA_CACHE).then((cache) => cache.put(event.request, copy));
           }
           return res;
         });
@@ -69,20 +72,17 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // アプリ本体はキャッシュ優先、裏で更新（stale-while-revalidate）
+  // アプリ本体はネットワーク優先（古い画面を残さない）、失敗時はキャッシュ
   event.respondWith(
-    caches.match(event.request).then((cached) => {
-      const network = fetch(event.request)
-        .then((res) => {
-          if (res.ok) {
-            const copy = res.clone();
-            caches.open(CACHE_VERSION).then((cache) => cache.put(event.request, copy));
-          }
-          return res;
-        })
-        .catch(() => cached);
-      if (cached) return cached;
-      return network.then((res) => res || caches.match("./index.html"));
-    })
+    fetch(event.request)
+      .then((res) => {
+        if (res.ok) {
+          const copy = res.clone();
+          caches.open(SHELL_CACHE).then((cache) => cache.put(event.request, copy));
+        }
+        return res;
+      })
+      .catch(() => caches.match(event.request)
+        .then((cached) => cached || caches.match("./index.html")))
   );
 });
