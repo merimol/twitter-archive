@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#17141f">
+<!-- connect-src 'none': このページは fetch / XHR / beacon 等の外部送信を一切できない -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Archive 暗号化</title>
+<style>
+  :root { --bg:#17141f; --surface:#221d30; --surface-2:#2b2440; --text:#f2eef8;
+          --muted:#b7aec9; --border:#3d3554; --accent:#8b5cc7; --danger:#ff9d9d; color-scheme:dark; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); line-height:1.65;
+         font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;
+         padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  main { max-width:680px; margin:0 auto; padding:20px 16px 48px; }
+  h1 { font-size:22px; }
+  h2 { font-size:17px; margin:28px 0 10px; }
+  .card { background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:18px; }
+  .muted { color:var(--muted); } .small { font-size:13px; }
+  .notice { border:1px solid var(--accent); border-radius:12px; padding:12px 14px; background:var(--surface-2); }
+  label { display:block; margin:14px 0 6px; font-size:14px; color:var(--muted); }
+  input[type="password"], input[type="text"] { width:100%; background:var(--surface-2); color:var(--text);
+    border:1px solid var(--border); border-radius:10px; padding:11px 12px; min-height:46px; font:inherit; }
+  input[type="file"] { width:100%; font:inherit; padding:10px 0; }
+  button { font:inherit; cursor:pointer; }
+  .primary { width:100%; background:var(--accent); color:#fff; border:none; border-radius:10px;
+             padding:13px 20px; min-height:48px; font-weight:600; margin-top:18px; }
+  .primary:disabled { opacity:.55; }
+  .ghost { background:var(--surface); color:var(--text); border:1px solid var(--border);
+           border-radius:10px; padding:9px 14px; min-height:44px; }
+  .status { min-height:1.6em; color:var(--muted); font-size:14px; white-space:pre-wrap; }
+  .status.error { color:var(--danger); }
+  ul.files { list-style:none; margin:10px 0; padding:0; font-size:14px; }
+  ul.files li { display:flex; gap:10px; align-items:center; padding:8px 4px;
+                border-bottom:1px solid var(--border); word-break:break-all; }
+  ul.files .grow { flex:1; }
+  ul.files .kind { color:var(--muted); font-size:12px; white-space:nowrap; }
+  .remove { background:none; border:1px solid var(--border); color:var(--muted);
+            border-radius:999px; width:34px; height:34px; flex:0 0 auto; }
+  a.download { display:block; text-align:center; background:var(--surface-2); color:var(--text);
+               border:1px solid var(--border); border-radius:10px; padding:12px; margin:8px 0;
+               text-decoration:none; word-break:break-all; }
+  code { background:var(--surface-2); border-radius:6px; padding:1px 6px; font-size:13px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Archive 暗号化</h1>
+  <p class="notice">
+    このページは、平文のJSONファイルとパスワードを<strong>外部に送信しません</strong>。
+    暗号化はすべてこの端末（ブラウザ）の中だけで行われます。
+    ページのCSPで通信自体を禁止してあるので、心配な場合は機内モードにしてから使っても大丈夫です。
+  </p>
+  <p class="muted small">
+    パスワードを忘れると暗号文は二度と復号できません。長めのパスフレーズ（16文字以上、または単語4つ以上）を
+    使い、iCloudキーチェーン等に保存してください。
+  </p>
+
+  <h2>1. 平文シャードを選ぶ</h2>
+  <div class="card">
+    <p class="muted small">
+      <code>archive-plain-shards.zip</code> を1つ選ぶだけで大丈夫です（展開はこのページの中で行います）。
+      JSONファイル（<code>meta.json</code> など80件）をまとめて選ぶ形でも使えます。
+    </p>
+    <input type="file" id="file-input" accept="application/zip,.zip,application/json,.json" multiple
+           aria-label="平文シャードzipまたはJSONファイル">
+    <ul class="files" id="file-list"></ul>
+    <p class="status" id="file-status" role="status" aria-live="polite"></p>
+  </div>
+
+  <h2>2. パスワードを決める</h2>
+  <div class="card">
+    <form id="encrypt-form" autocomplete="off">
+      <label for="username">ユーザー名（キーチェーン保存用・変更不要）</label>
+      <input type="text" id="username" name="username" value="archive"
+             autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false">
+      <label for="password1">パスワード</label>
+      <input type="password" id="password1" name="password" autocomplete="new-password" required>
+      <label for="password2">パスワード（確認・もう一度）</label>
+      <input type="password" id="password2" autocomplete="new-password" required>
+      <p class="status" id="password-hint" role="status" aria-live="polite"></p>
+      <button type="submit" class="primary" id="encrypt-button">暗号化する</button>
+      <p class="status" id="encrypt-status" role="status" aria-live="polite"></p>
+    </form>
+  </div>
+
+  <h2>3. 暗号文をダウンロードする</h2>
+  <div class="card">
+    <p class="muted small">
+      暗号化が終わると、ここにダウンロードリンクが出ます。
+      <code>archive-encrypted.zip</code>（中に <code>manifest.json</code> と
+      <code>data/*.enc.json</code> だけが入っています）を保存して、
+      その<strong>暗号文だけ</strong>をアップロード担当に渡してください。
+      平文JSONとパスワードは渡さないでください。
+    </p>
+    <div id="download-area"></div>
+  </div>
+</main>
+
+<script>
+"use strict";
+/*
+ * 暗号形式（app.js / tools と共通）:
+ *   鍵 = PBKDF2-HMAC-SHA256(password, salt 16B, 600,000回) → AES-256-GCM
+ *   シャードごとに IV 12B ランダム、AAD = シャード名
+ *   平文JSON → (可能なら gzip) → 暗号化 → {v, comp, iv, data} のJSON
+ * このページは通信しない（CSP connect-src 'none'）。
+ */
+const ITERATIONS = 600000;
+const selected = new Map(); // fileName -> {file, name, kind, year, accountKey, part, text}
+
+const $ = (id) => document.getElementById(id);
+
+function classify(fileName) {
+  const base = fileName.replace(/\.json$/i, "");
+  let m;
+  if (base === "meta") return { name: "meta", kind: "meta" };
+  if (base === "calendar") return { name: "calendar", kind: "calendar" };
+  if (base === "stats") return { name: "stats", kind: "stats" };
+  if (base === "daylio") return { name: "daylio", kind: "daylio" };
+  if ((m = base.match(/^tweets-(\d{4})(?:-(h[12]))?$/i))) {
+    return { name: base.toLowerCase(), kind: "tweets", year: Number(m[1]), part: m[2]?.toLowerCase() || null };
+  }
+  if ((m = base.match(/^search-index-(\d{4})$/i))) {
+    return { name: base.toLowerCase(), kind: "search-index", year: Number(m[1]) };
+  }
+  if ((m = base.match(/^likes-(.+)-(\d{4})$/i))) {
+    return { name: null, kind: "likes", accountKey: m[1], year: Number(m[2]) };
+  }
+  if ((m = base.match(/^likes-(\d{4})$/i))) {
+    return { name: null, kind: "likes", accountKey: null, year: Number(m[1]) };
+  }
+  return { name: base.toLowerCase().replace(/[^a-z0-9-_]/g, "-"), kind: "misc" };
+}
+
+function formatBytes(n) {
+  if (n < 1024) return `${n} B`;
+  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+  return `${(n / 1024 / 1024).toFixed(2)} MB`;
+}
+
+function renderFileList() {
+  const list = $("file-list");
+  list.innerHTML = "";
+  for (const [fileName, entry] of selected) {
+    const li = document.createElement("li");
+    const grow = document.createElement("span");
+    grow.className = "grow";
+    grow.textContent = `${fileName}（${formatBytes(entry.file.size)}）`;
+    const kind = document.createElement("span");
+    kind.className = "kind";
+    kind.textContent = entry.kind === "misc" ? "不明（そのまま暗号化）" : entry.kind;
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "remove";
+    remove.textContent = "×";
+    remove.setAttribute("aria-label", `${fileName} を外す`);
+    remove.addEventListener("click", () => {
+      selected.delete(fileName);
+      renderFileList();
+      updateFileStatus();
+    });
+    li.append(grow, kind, remove);
+    list.appendChild(li);
+  }
+}
+
+function updateFileStatus() {
+  const kinds = new Set([...selected.values()].map((e) => e.kind));
+  const missing = ["meta", "calendar", "stats"].filter((k) => !kinds.has(k));
+  let message = selected.size ? `${selected.size}ファイル選択中。` : "";
+  if (selected.size && missing.length) {
+    message += ` 注意: ${missing.join(" / ")} がありません（表示に必要です）。`;
+  }
+  if (kinds.has("misc")) {
+    message += " 種類不明のファイルがあります。ファイル名を確認してください。";
+  }
+  $("file-status").textContent = message;
+  $("file-status").classList.toggle("error", Boolean(selected.size && missing.length));
+}
+
+/* --- ZIP読み取り（平文シャードzipを1ファイルで受け取るため。外部送信なし） --- */
+async function readZipEntries(file) {
+  const buf = new Uint8Array(await file.arrayBuffer());
+  const view = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+  // End of Central Directory を末尾から探す
+  let eocd = -1;
+  for (let i = buf.length - 22; i >= Math.max(0, buf.length - 22 - 65536); i--) {
+    if (view.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  }
+  if (eocd < 0) throw new Error("zipとして読めませんでした");
+  const count = view.getUint16(eocd + 10, true);
+  let pos = view.getUint32(eocd + 16, true);
+  const entries = [];
+  const decoder = new TextDecoder();
+  for (let n = 0; n < count; n++) {
+    if (view.getUint32(pos, true) !== 0x02014b50) throw new Error("zipの目次が壊れています");
+    const method = view.getUint16(pos + 10, true);
+    const compSize = view.getUint32(pos + 20, true);
+    const nameLen = view.getUint16(pos + 28, true);
+    const extraLen = view.getUint16(pos + 30, true);
+    const commentLen = view.getUint16(pos + 32, true);
+    const localPos = view.getUint32(pos + 42, true);
+    const name = decoder.decode(buf.subarray(pos + 46, pos + 46 + nameLen));
+    pos += 46 + nameLen + extraLen + commentLen;
+    if (name.endsWith("/") || !name.toLowerCase().endsWith(".json")) continue;
+    // ローカルヘッダからデータ開始位置を求める
+    if (view.getUint32(localPos, true) !== 0x04034b50) throw new Error("zipのエントリが壊れています");
+    const lNameLen = view.getUint16(localPos + 26, true);
+    const lExtraLen = view.getUint16(localPos + 28, true);
+    const dataStart = localPos + 30 + lNameLen + lExtraLen;
+    const comp = buf.subarray(dataStart, dataStart + compSize);
+    let bytes;
+    if (method === 0) {
+      bytes = comp;
+    } else if (method === 8) {
+      if (typeof DecompressionStream === "undefined") {
+        throw new Error("このブラウザはzip展開に未対応です。JSONを展開して選んでください");
+      }
+      const stream = new Blob([comp]).stream()
+        .pipeThrough(new DecompressionStream("deflate-raw"));
+      bytes = new Uint8Array(await new Response(stream).arrayBuffer());
+    } else {
+      throw new Error(`未対応のzip圧縮方式です（${method}）`);
+    }
+    entries.push({ name: name.split("/").pop(), text: decoder.decode(bytes), size: bytes.length });
+  }
+  return entries;
+}
+
+$("file-input").addEventListener("change", async (event) => {
+  const errors = [];
+  for (const file of event.target.files) {
+    try {
+      if (/\.zip$/i.test(file.name)) {
+        const entries = await readZipEntries(file);
+        if (!entries.length) throw new Error("中にJSONがありませんでした");
+        for (const entry of entries) {
+          JSON.parse(entry.text);
+          selected.set(entry.name, {
+            file: { name: entry.name, size: entry.size },
+            text: entry.text,
+            ...classify(entry.name),
+          });
+        }
+      } else {
+        const text = await file.text();
+        JSON.parse(text); // 壊れたJSONをここで弾く
+        selected.set(file.name, { file, text, ...classify(file.name) });
+      }
+    } catch (err) {
+      errors.push(`${file.name}: ${err.message || "読めませんでした"}`);
+    }
+  }
+  event.target.value = "";
+  renderFileList();
+  updateFileStatus();
+  if (errors.length) {
+    $("file-status").textContent = errors.join("\n");
+    $("file-status").classList.add("error");
+  }
+});
+
+function passwordHint() {
+  const p1 = $("password1").value;
+  const p2 = $("password2").value;
+  const hint = $("password-hint");
+  if (!p1) { hint.textContent = ""; return; }
+  if (p1.length < 12) {
+    hint.textContent = `あと少し長くしてください（現在${p1.length}文字、16文字以上推奨）。暗号文は誰でもダウンロードできる前提なので、長さが安全性です。`;
+    hint.classList.add("error");
+  } else if (p2 && p1 !== p2) {
+    hint.textContent = "2つのパスワードが一致していません。";
+    hint.classList.add("error");
+  } else {
+    hint.textContent = p1.length >= 16 ? "長さは十分です。" : "使えますが、16文字以上がおすすめです。";
+    hint.classList.remove("error");
+  }
+}
+$("password1").addEventListener("input", passwordHint);
+$("password2").addEventListener("input", passwordHint);
+
+function bytesToB64(bytes) {
+  let bin = "";
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    bin += String.fromCharCode(...bytes.subarray(i, i + chunk));
+  }
+  return btoa(bin);
+}
+
+async function gzip(bytes) {
+  if (typeof CompressionStream === "undefined") return null;
+  const stream = new Blob([bytes]).stream().pipeThrough(new CompressionStream("gzip"));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+
+async function deriveKey(password, salt) {
+  const material = await crypto.subtle.importKey(
+    "raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveKey"]
+  );
+  return crypto.subtle.deriveKey(
+    { name: "PBKDF2", hash: "SHA-256", salt, iterations: ITERATIONS },
+    material,
+    { name: "AES-GCM", length: 256 },
+    false,
+    ["encrypt"]
+  );
+}
+
+/* --- ZIP（無圧縮store）書き出し。外部ライブラリなしで1ファイルにまとめるため --- */
+const CRC_TABLE = (() => {
+  const table = new Int32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    table[n] = c;
+  }
+  return table;
+})();
+
+function crc32(bytes) {
+  let crc = -1;
+  for (let i = 0; i < bytes.length; i++) {
+    crc = (crc >>> 8) ^ CRC_TABLE[(crc ^ bytes[i]) & 0xff];
+  }
+  return (crc ^ -1) >>> 0;
+}
+
+function makeZip(entries) {
+  // entries: [{path, bytes:Uint8Array}]
+  const encoder = new TextEncoder();
+  const chunks = [];
+  const central = [];
+  let offset = 0;
+  for (const { path, bytes } of entries) {
+    const nameBytes = encoder.encode(path);
+    const crc = crc32(bytes);
+    const local = new DataView(new ArrayBuffer(30));
+    local.setUint32(0, 0x04034b50, true);
+    local.setUint16(4, 20, true);          // version needed
+    local.setUint16(6, 0x0800, true);      // UTF-8 flag
+    local.setUint16(8, 0, true);           // method: store
+    local.setUint32(14, crc, true);
+    local.setUint32(18, bytes.length, true);
+    local.setUint32(22, bytes.length, true);
+    local.setUint16(26, nameBytes.length, true);
+    chunks.push(new Uint8Array(local.buffer), nameBytes, bytes);
+
+    const cen = new DataView(new ArrayBuffer(46));
+    cen.setUint32(0, 0x02014b50, true);
+    cen.setUint16(4, 20, true);
+    cen.setUint16(6, 20, true);
+    cen.setUint16(8, 0x0800, true);
+    cen.setUint16(10, 0, true);
+    cen.setUint32(16, crc, true);
+    cen.setUint32(20, bytes.length, true);
+    cen.setUint32(24, bytes.length, true);
+    cen.setUint16(28, nameBytes.length, true);
+    cen.setUint32(42, offset, true);
+    central.push(new Uint8Array(cen.buffer), nameBytes);
+
+    offset += 30 + nameBytes.length + bytes.length;
+  }
+  const centralSize = central.reduce((sum, c) => sum + c.length, 0);
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true);
+  end.setUint16(8, entries.length, true);
+  end.setUint16(10, entries.length, true);
+  end.setUint32(12, centralSize, true);
+  end.setUint32(16, offset, true);
+  return new Blob([...chunks, ...central, new Uint8Array(end.buffer)],
+                  { type: "application/zip" });
+}
+
+function addDownload(label, blob, fileName) {
+  const a = document.createElement("a");
+  a.className = "download";
+  a.href = URL.createObjectURL(blob);
+  a.download = fileName;
+  a.textContent = `${label}（${formatBytes(blob.size)}）`;
+  $("download-area").appendChild(a);
+}
+
+$("encrypt-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const status = $("encrypt-status");
+  const button = $("encrypt-button");
+  const password = $("password1").value;
+  status.classList.remove("error");
+
+  if (!selected.size) {
+    status.textContent = "先に平文シャードJSONを選んでください。";
+    status.classList.add("error");
+    return;
+  }
+  if (password.length < 12) {
+    status.textContent = "パスワードは12文字以上にしてください（16文字以上推奨）。";
+    status.classList.add("error");
+    return;
+  }
+  if (password !== $("password2").value) {
+    status.textContent = "2つのパスワードが一致していません。";
+    status.classList.add("error");
+    return;
+  }
+  const kinds = new Set([...selected.values()].map((e) => e.kind));
+  if (!kinds.has("meta")) {
+    status.textContent = "meta.json がありません。開くときの照合に必要なので含めてください。";
+    status.classList.add("error");
+    return;
+  }
+
+  button.disabled = true;
+  $("download-area").innerHTML = "";
+  try {
+    // アカウントキーは平文manifestに残さない。meta.accounts の並び順で a0, a1… に置き換える。
+    let accountOrder = [];
+    const metaEntry = [...selected.values()].find((e) => e.kind === "meta");
+    try {
+      const meta = JSON.parse(metaEntry.text);
+      accountOrder = (meta.accounts || []).map((a) => a.key);
+    } catch { /* metaは選択時に検証済み */ }
+    const likesKeys = [...new Set(
+      [...selected.values()].filter((e) => e.kind === "likes" && e.accountKey)
+        .map((e) => e.accountKey)
+    )];
+    for (const key of likesKeys) {
+      if (!accountOrder.includes(key)) accountOrder.push(key);
+    }
+
+    status.textContent = "鍵を導出中…（数秒かかります）";
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const key = await deriveKey(password, salt);
+
+    const shards = [];
+    const zipEntries = [];
+    const entries = [...selected.values()].sort((a, b) => a.file.name.localeCompare(b.file.name));
+    for (const [i, entry] of entries.entries()) {
+      let name = entry.name;
+      let accountIndex = null;
+      if (entry.kind === "likes") {
+        accountIndex = entry.accountKey ? accountOrder.indexOf(entry.accountKey) : 0;
+        name = `likes-a${accountIndex}-${entry.year}`;
+      }
+      status.textContent = `暗号化中… ${entry.file.name}（${i + 1}/${entries.length}）`;
+      const plainBytes = new TextEncoder().encode(entry.text);
+      const compressed = await gzip(plainBytes);
+      const payload = compressed && compressed.length < plainBytes.length ? compressed : plainBytes;
+      const comp = payload === compressed ? "gzip" : "none";
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const cipher = new Uint8Array(await crypto.subtle.encrypt(
+        { name: "AES-GCM", iv, additionalData: new TextEncoder().encode(name) },
+        key,
+        payload
+      ));
+      const encJson = JSON.stringify({ v: 1, comp, iv: bytesToB64(iv), data: bytesToB64(cipher) });
+      const file = `data/${name}.enc.json`;
+      const shard = { name, kind: entry.kind, file };
+      if (entry.year) shard.year = entry.year;
+      if (entry.part) shard.part = entry.part;
+      if (accountIndex !== null) shard.accountIndex = accountIndex;
+      shards.push(shard);
+      zipEntries.push({ path: file, bytes: new TextEncoder().encode(encJson) });
+      addDownload(file, new Blob([encJson], { type: "application/json" }), `${name}.enc.json`);
+    }
+
+    const manifest = {
+      version: 1,
+      kdf: { name: "PBKDF2", hash: "SHA-256", iterations: ITERATIONS, salt: bytesToB64(salt) },
+      cipher: { name: "AES-GCM", keyLength: 256, ivLength: 12 },
+      shards,
+    };
+    const manifestJson = JSON.stringify(manifest, null, 2);
+    zipEntries.unshift({ path: "data/manifest.json", bytes: new TextEncoder().encode(manifestJson) });
+    addDownload("data/manifest.json（平文・鍵導出パラメータのみ）",
+                new Blob([manifestJson], { type: "application/json" }), "manifest.json");
+
+    const zip = makeZip(zipEntries);
+    const zipLink = document.createElement("a");
+    zipLink.className = "download";
+    zipLink.href = URL.createObjectURL(zip);
+    zipLink.download = "archive-encrypted.zip";
+    zipLink.textContent = `★ archive-encrypted.zip まとめて保存（${formatBytes(zip.size)}）`;
+    $("download-area").prepend(zipLink);
+
+    status.textContent =
+      `完了しました（${shards.length}シャード）。archive-encrypted.zip を保存して、暗号文だけを渡してください。` +
+      "平文JSONは、渡し終わったらこの端末から削除してください。";
+    $("password1").value = "";
+    $("password2").value = "";
+    passwordHint();
+  } catch (err) {
+    status.textContent = `暗号化に失敗しました: ${err.message}`;
+    status.classList.add("error");
+  } finally {
+    button.disabled = false;
+  }
+});
+</script>
+</body>
+</html>
