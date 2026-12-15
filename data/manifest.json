@@ -1,0 +1,532 @@
+{
+  "version": 1,
+  "kdf": {
+    "name": "PBKDF2",
+    "hash": "SHA-256",
+    "iterations": 600000,
+    "salt": "ECrivCHyHerHf74BWA1KyA=="
+  },
+  "cipher": {
+    "name": "AES-GCM",
+    "keyLength": 256,
+    "ivLength": 12
+  },
+  "shards": [
+    {
+      "name": "calendar",
+      "kind": "calendar",
+      "file": "data/calendar.enc.json"
+    },
+    {
+      "name": "daylio",
+      "kind": "daylio",
+      "file": "data/daylio.enc.json"
+    },
+    {
+      "name": "likes-a4-2012",
+      "kind": "likes",
+      "file": "data/likes-a4-2012.enc.json",
+      "year": 2012,
+      "accountIndex": 4
+    },
+    {
+      "name": "likes-a4-2014",
+      "kind": "likes",
+      "file": "data/likes-a4-2014.enc.json",
+      "year": 2014,
+      "accountIndex": 4
+    },
+    {
+      "name": "likes-a4-2015",
+      "kind": "likes",
+      "file": "data/likes-a4-2015.enc.json",
+      "year": 2015,
+      "accountIndex": 4
+    },
+    {
+      "name": "likes-a4-2016",
+      "kind": "likes",
+      "file": "data/likes-a4-2016.enc.json",
+      "year": 2016,
+      "accountIndex": 4
+    },
+    {
+      "name": "likes-a4-2017",
+      "kind": "likes",
+      "file": "data/likes-a4-2017.enc.json",
+      "year": 2017,
+      "accountIndex": 4
+    },
+    {
+      "name": "likes-a4-2018",
+      "kind": "likes",
+      "file": "data/likes-a4-2018.enc.json",
+      "year": 2018,
+      "accountIndex": 4
+    },
+    {
+      "name": "likes-a4-2019",
+      "kind": "likes",
+      "file": "data/likes-a4-2019.enc.json",
+      "year": 2019,
+      "accountIndex": 4
+    },
+    {
+      "name": "likes-a4-2020",
+      "kind": "likes",
+      "file": "data/likes-a4-2020.enc.json",
+      "year": 2020,
+      "accountIndex": 4
+    },
+    {
+      "name": "likes-a4-2021",
+      "kind": "likes",
+      "file": "data/likes-a4-2021.enc.json",
+      "year": 2021,
+      "accountIndex": 4
+    },
+    {
+      "name": "likes-a4-2022",
+      "kind": "likes",
+      "file": "data/likes-a4-2022.enc.json",
+      "year": 2022,
+      "accountIndex": 4
+    },
+    {
+      "name": "likes-a4-2023",
+      "kind": "likes",
+      "file": "data/likes-a4-2023.enc.json",
+      "year": 2023,
+      "accountIndex": 4
+    },
+    {
+      "name": "likes-a4-2024",
+      "kind": "likes",
+      "file": "data/likes-a4-2024.enc.json",
+      "year": 2024,
+      "accountIndex": 4
+    },
+    {
+      "name": "likes-a4-2025",
+      "kind": "likes",
+      "file": "data/likes-a4-2025.enc.json",
+      "year": 2025,
+      "accountIndex": 4
+    },
+    {
+      "name": "likes-a1-2010",
+      "kind": "likes",
+      "file": "data/likes-a1-2010.enc.json",
+      "year": 2010,
+      "accountIndex": 1
+    },
+    {
+      "name": "likes-a1-2014",
+      "kind": "likes",
+      "file": "data/likes-a1-2014.enc.json",
+      "year": 2014,
+      "accountIndex": 1
+    },
+    {
+      "name": "likes-a1-2015",
+      "kind": "likes",
+      "file": "data/likes-a1-2015.enc.json",
+      "year": 2015,
+      "accountIndex": 1
+    },
+    {
+      "name": "likes-a1-2016",
+      "kind": "likes",
+      "file": "data/likes-a1-2016.enc.json",
+      "year": 2016,
+      "accountIndex": 1
+    },
+    {
+      "name": "likes-a1-2017",
+      "kind": "likes",
+      "file": "data/likes-a1-2017.enc.json",
+      "year": 2017,
+      "accountIndex": 1
+    },
+    {
+      "name": "likes-a1-2018",
+      "kind": "likes",
+      "file": "data/likes-a1-2018.enc.json",
+      "year": 2018,
+      "accountIndex": 1
+    },
+    {
+      "name": "likes-a1-2019",
+      "kind": "likes",
+      "file": "data/likes-a1-2019.enc.json",
+      "year": 2019,
+      "accountIndex": 1
+    },
+    {
+      "name": "likes-a1-2020",
+      "kind": "likes",
+      "file": "data/likes-a1-2020.enc.json",
+      "year": 2020,
+      "accountIndex": 1
+    },
+    {
+      "name": "likes-a1-2021",
+      "kind": "likes",
+      "file": "data/likes-a1-2021.enc.json",
+      "year": 2021,
+      "accountIndex": 1
+    },
+    {
+      "name": "likes-a1-2022",
+      "kind": "likes",
+      "file": "data/likes-a1-2022.enc.json",
+      "year": 2022,
+      "accountIndex": 1
+    },
+    {
+      "name": "likes-a1-2023",
+      "kind": "likes",
+      "file": "data/likes-a1-2023.enc.json",
+      "year": 2023,
+      "accountIndex": 1
+    },
+    {
+      "name": "likes-a1-2024",
+      "kind": "likes",
+      "file": "data/likes-a1-2024.enc.json",
+      "year": 2024,
+      "accountIndex": 1
+    },
+    {
+      "name": "likes-a1-2025",
+      "kind": "likes",
+      "file": "data/likes-a1-2025.enc.json",
+      "year": 2025,
+      "accountIndex": 1
+    },
+    {
+      "name": "likes-a1-2026",
+      "kind": "likes",
+      "file": "data/likes-a1-2026.enc.json",
+      "year": 2026,
+      "accountIndex": 1
+    },
+    {
+      "name": "likes-a2-2013",
+      "kind": "likes",
+      "file": "data/likes-a2-2013.enc.json",
+      "year": 2013,
+      "accountIndex": 2
+    },
+    {
+      "name": "likes-a2-2014",
+      "kind": "likes",
+      "file": "data/likes-a2-2014.enc.json",
+      "year": 2014,
+      "accountIndex": 2
+    },
+    {
+      "name": "likes-a2-2015",
+      "kind": "likes",
+      "file": "data/likes-a2-2015.enc.json",
+      "year": 2015,
+      "accountIndex": 2
+    },
+    {
+      "name": "likes-a2-2016",
+      "kind": "likes",
+      "file": "data/likes-a2-2016.enc.json",
+      "year": 2016,
+      "accountIndex": 2
+    },
+    {
+      "name": "likes-a2-2017",
+      "kind": "likes",
+      "file": "data/likes-a2-2017.enc.json",
+      "year": 2017,
+      "accountIndex": 2
+    },
+    {
+      "name": "likes-a2-2018",
+      "kind": "likes",
+      "file": "data/likes-a2-2018.enc.json",
+      "year": 2018,
+      "accountIndex": 2
+    },
+    {
+      "name": "likes-a2-2019",
+      "kind": "likes",
+      "file": "data/likes-a2-2019.enc.json",
+      "year": 2019,
+      "accountIndex": 2
+    },
+    {
+      "name": "likes-a2-2020",
+      "kind": "likes",
+      "file": "data/likes-a2-2020.enc.json",
+      "year": 2020,
+      "accountIndex": 2
+    },
+    {
+      "name": "likes-a2-2021",
+      "kind": "likes",
+      "file": "data/likes-a2-2021.enc.json",
+      "year": 2021,
+      "accountIndex": 2
+    },
+    {
+      "name": "likes-a2-2022",
+      "kind": "likes",
+      "file": "data/likes-a2-2022.enc.json",
+      "year": 2022,
+      "accountIndex": 2
+    },
+    {
+      "name": "likes-a2-2023",
+      "kind": "likes",
+      "file": "data/likes-a2-2023.enc.json",
+      "year": 2023,
+      "accountIndex": 2
+    },
+    {
+      "name": "likes-a2-2024",
+      "kind": "likes",
+      "file": "data/likes-a2-2024.enc.json",
+      "year": 2024,
+      "accountIndex": 2
+    },
+    {
+      "name": "likes-a2-2025",
+      "kind": "likes",
+      "file": "data/likes-a2-2025.enc.json",
+      "year": 2025,
+      "accountIndex": 2
+    },
+    {
+      "name": "meta",
+      "kind": "meta",
+      "file": "data/meta.enc.json"
+    },
+    {
+      "name": "search-index-2009",
+      "kind": "search-index",
+      "file": "data/search-index-2009.enc.json",
+      "year": 2009
+    },
+    {
+      "name": "search-index-2010",
+      "kind": "search-index",
+      "file": "data/search-index-2010.enc.json",
+      "year": 2010
+    },
+    {
+      "name": "search-index-2011",
+      "kind": "search-index",
+      "file": "data/search-index-2011.enc.json",
+      "year": 2011
+    },
+    {
+      "name": "search-index-2012",
+      "kind": "search-index",
+      "file": "data/search-index-2012.enc.json",
+      "year": 2012
+    },
+    {
+      "name": "search-index-2013",
+      "kind": "search-index",
+      "file": "data/search-index-2013.enc.json",
+      "year": 2013
+    },
+    {
+      "name": "search-index-2014",
+      "kind": "search-index",
+      "file": "data/search-index-2014.enc.json",
+      "year": 2014
+    },
+    {
+      "name": "search-index-2015",
+      "kind": "search-index",
+      "file": "data/search-index-2015.enc.json",
+      "year": 2015
+    },
+    {
+      "name": "search-index-2016",
+      "kind": "search-index",
+      "file": "data/search-index-2016.enc.json",
+      "year": 2016
+    },
+    {
+      "name": "search-index-2017",
+      "kind": "search-index",
+      "file": "data/search-index-2017.enc.json",
+      "year": 2017
+    },
+    {
+      "name": "search-index-2018",
+      "kind": "search-index",
+      "file": "data/search-index-2018.enc.json",
+      "year": 2018
+    },
+    {
+      "name": "search-index-2019",
+      "kind": "search-index",
+      "file": "data/search-index-2019.enc.json",
+      "year": 2019
+    },
+    {
+      "name": "search-index-2020",
+      "kind": "search-index",
+      "file": "data/search-index-2020.enc.json",
+      "year": 2020
+    },
+    {
+      "name": "search-index-2021",
+      "kind": "search-index",
+      "file": "data/search-index-2021.enc.json",
+      "year": 2021
+    },
+    {
+      "name": "search-index-2022",
+      "kind": "search-index",
+      "file": "data/search-index-2022.enc.json",
+      "year": 2022
+    },
+    {
+      "name": "search-index-2023",
+      "kind": "search-index",
+      "file": "data/search-index-2023.enc.json",
+      "year": 2023
+    },
+    {
+      "name": "search-index-2024",
+      "kind": "search-index",
+      "file": "data/search-index-2024.enc.json",
+      "year": 2024
+    },
+    {
+      "name": "search-index-2025",
+      "kind": "search-index",
+      "file": "data/search-index-2025.enc.json",
+      "year": 2025
+    },
+    {
+      "name": "search-index-2026",
+      "kind": "search-index",
+      "file": "data/search-index-2026.enc.json",
+      "year": 2026
+    },
+    {
+      "name": "stats",
+      "kind": "stats",
+      "file": "data/stats.enc.json"
+    },
+    {
+      "name": "tweets-2009",
+      "kind": "tweets",
+      "file": "data/tweets-2009.enc.json",
+      "year": 2009
+    },
+    {
+      "name": "tweets-2010",
+      "kind": "tweets",
+      "file": "data/tweets-2010.enc.json",
+      "year": 2010
+    },
+    {
+      "name": "tweets-2011",
+      "kind": "tweets",
+      "file": "data/tweets-2011.enc.json",
+      "year": 2011
+    },
+    {
+      "name": "tweets-2012",
+      "kind": "tweets",
+      "file": "data/tweets-2012.enc.json",
+      "year": 2012
+    },
+    {
+      "name": "tweets-2013",
+      "kind": "tweets",
+      "file": "data/tweets-2013.enc.json",
+      "year": 2013
+    },
+    {
+      "name": "tweets-2014",
+      "kind": "tweets",
+      "file": "data/tweets-2014.enc.json",
+      "year": 2014
+    },
+    {
+      "name": "tweets-2015",
+      "kind": "tweets",
+      "file": "data/tweets-2015.enc.json",
+      "year": 2015
+    },
+    {
+      "name": "tweets-2016",
+      "kind": "tweets",
+      "file": "data/tweets-2016.enc.json",
+      "year": 2016
+    },
+    {
+      "name": "tweets-2017",
+      "kind": "tweets",
+      "file": "data/tweets-2017.enc.json",
+      "year": 2017
+    },
+    {
+      "name": "tweets-2018",
+      "kind": "tweets",
+      "file": "data/tweets-2018.enc.json",
+      "year": 2018
+    },
+    {
+      "name": "tweets-2019",
+      "kind": "tweets",
+      "file": "data/tweets-2019.enc.json",
+      "year": 2019
+    },
+    {
+      "name": "tweets-2020",
+      "kind": "tweets",
+      "file": "data/tweets-2020.enc.json",
+      "year": 2020
+    },
+    {
+      "name": "tweets-2021",
+      "kind": "tweets",
+      "file": "data/tweets-2021.enc.json",
+      "year": 2021
+    },
+    {
+      "name": "tweets-2022",
+      "kind": "tweets",
+      "file": "data/tweets-2022.enc.json",
+      "year": 2022
+    },
+    {
+      "name": "tweets-2023",
+      "kind": "tweets",
+      "file": "data/tweets-2023.enc.json",
+      "year": 2023
+    },
+    {
+      "name": "tweets-2024",
+      "kind": "tweets",
+      "file": "data/tweets-2024.enc.json",
+      "year": 2024
+    },
+    {
+      "name": "tweets-2025",
+      "kind": "tweets",
+      "file": "data/tweets-2025.enc.json",
+      "year": 2025
+    },
+    {
+      "name": "tweets-2026",
+      "kind": "tweets",
+      "file": "data/tweets-2026.enc.json",
+      "year": 2026
+    }
+  ]
+}
