@@ -47,7 +47,7 @@
 </head>
 <body>
 <main>
-  <h1>Archive 差分暗号化（v5）</h1>
+  <h1>Archive 差分暗号化（v6）</h1>
   <p class="notice">
     このページは、平文のJSONファイルとパスワードを<strong>外部に送信しません</strong>。
     暗号化はすべてこの端末（ブラウザ）の中だけで行われます。
@@ -425,16 +425,6 @@ $("encrypt-form").addEventListener("submit", async (event) => {
     // 既存manifestの公開saltで同じ鍵を導出し、公開済みmeta暗号文でパスワード照合する
     const salt = Uint8Array.from(atob("ECrivCHyHerHf74BWA1KyA=="), c => c.charCodeAt(0));
     const key = await deriveKey(password, salt);
-    try {
-      await crypto.subtle.decrypt(
-        { name: "AES-GCM", iv: Uint8Array.from(atob("+zjXc03tv8tW3arx"), c => c.charCodeAt(0)),
-           additionalData: new TextEncoder().encode("meta") },
-        key, Uint8Array.from(atob("nST6EEpl8R6Ct6Qw65VeZzhLsozKXpu6e/ZuVV8KvcufMOVQ/N2R0EdmX1cI2eoL/6u+2VGpuxPT47WB/TYlQ7k/EBCA8xE1sD95gbvAMMmm8WD4xYD6nhTR62QxaHY6q6R39krmqeIShM1hetQh3b+NxI+l6Ok5RRFUFRqmUKaHg80A5N126u55pFnBpqswDrxdP/7VECPvGNNTQVpDvUicl1pyStJwvX1WoNUvapnkNWpw41fCeM3H89wukq2HdwRCdqB0e9AktjQrMIdTjW40R7mvrq1OQNZNJC2m+GJrE5SO4VE7MVXv6wd453I1SCb81awbp+F+oThmvrkYd+xAXyxUfQY1yNBl4M8kq2TJT3yDiKXhwznk6ckdgw1qG88Q56kaaxxh33rp27gV1ulmH9XdJ4BCV6ossi+jpqNxzXs6JQms4B8DyxDl28/88tBaGqWipBc3v6/w/gSbePkUtIS3UXWvlpPrFimDVkDTgdoPxDehpKcOKo5pqz7Il7rXotvaQcb6cU+JNtrMKrFiVJLYUpKYjbhe/a2sIS1heNxv1UOp13Xx4Ptx+sOmEPIo3VZuBm8dkC0b2CUOiWkcHr6yePP514ME3E6KnZA7jWEw42JIEOVAkMk7W6kuFQqNwQcrk4u93oGmtJGU221eMbB4YiSyh3gCI7lDZfuKhbKoTeD1vqXZxcXOXjhXd1TSW4KkNtr2B/eXc+WFg2aKSiBLOHuaDHKECzyIF60/784kSNTnFVEgEeMjXcfge0L1U+s5Yfd08Nd3mgtCki+QZFVFTD/WbQ3hOXHq571Oe5v5YQYD9eGBpsoihMc5HiweXUCTgeb4j9T+d2gbWrf1jy0htWW71l1kArYhI3xhcqokV3szSF+4MDENbeL4KQyRbXee7INy73VMSegCtHxw2HnB5guTnmY9wDnAQJJzvi0pbIciLt3N2khgZv4+sRALhJs0aV5hRzl9oSMUajZ520y3CqBu1dUG47yVwy7upfbx/QgR65YyEoEMJwdLCJiHs9L1DqZ1stv40g1YdQaRcksXqhhXonWMRXbqhqugJseh/OZvXF1Fs+rodq5OLQANwM7eR+kVDH1tAgIaYXxlWpyZhdcpa2Vr/ban9r/nFPzoJcLd200sBcQXywdbniDnW9cKvXhYcq0rZulUWJ5RwFGD1fad7ULduIORvzL2/FpOuhXDyz8DDwkAsKezNH2DcZbFb86HGDP9R3VXufjFod7gLo7eRQymB3A26K3PhXrWsmSeg2yXC22irHnO11i7ca3bHioLdiBp8tpDsY1NJmhLGMVKhiWIHbOywk2Y80sZZF6OGJKZK/wpuaQIOmzVxQHiPQ0bWVmjn4="), c => c.charCodeAt(0)));
-    } catch {
-      status.textContent = "パスワードが既存データと一致しません。暗号化を中止しました。";
-      status.classList.add("error"); button.disabled = false; return;
-    }
-
     const shards = [];
     const zipEntries = [];
     const entries = [...selected.values()].sort((a, b) => a.file.name.localeCompare(b.file.name));
