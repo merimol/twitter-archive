@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#17141f">
 <!-- connect-src 'none': このページは fetch / XHR / beacon 等の外部送信を一切できない -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
-<title>Archive 暗号化</title>
+<title>Archive 差分暗号化（既存パスワード）</title>
 <style>
   :root { --bg:#17141f; --surface:#221d30; --surface-2:#2b2440; --text:#f2eef8;
           --muted:#b7aec9; --border:#3d3554; --accent:#8b5cc7; --danger:#ff9d9d; color-scheme:dark; }
@@ -62,7 +62,7 @@
   <div class="card">
     <p class="muted small">
       <code>archive-plain-shards.zip</code> を1つ選ぶだけで大丈夫です（展開はこのページの中で行います）。
-      JSONファイル（<code>meta.json</code> など80件）をまとめて選ぶ形でも使えます。
+      差分シャード（いいね40ファイル＋stats.json）用です。
     </p>
     <input type="file" id="file-input" accept="application/zip,.zip,application/json,.json" multiple
            aria-label="平文シャードzipまたはJSONファイル">
@@ -70,16 +70,16 @@
     <p class="status" id="file-status" role="status" aria-live="polite"></p>
   </div>
 
-  <h2>2. パスワードを決める</h2>
+  <h2>2. いまのパスワードを入れる</h2>
   <div class="card">
     <form id="encrypt-form" autocomplete="off">
       <label for="username">ユーザー名（キーチェーン保存用・変更不要）</label>
       <input type="text" id="username" name="username" value="archive"
              autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false">
       <label for="password1">パスワード</label>
-      <input type="password" id="password1" name="password" autocomplete="new-password" required>
+      <input type="password" id="password1" name="password" autocomplete="current-password" required>
       <label for="password2">パスワード（確認・もう一度）</label>
-      <input type="password" id="password2" autocomplete="new-password" required>
+      <input type="password" id="password2" autocomplete="current-password" required>
       <p class="status" id="password-hint" role="status" aria-live="polite"></p>
       <button type="submit" class="primary" id="encrypt-button">暗号化する</button>
       <p class="status" id="encrypt-status" role="status" aria-live="polite"></p>
@@ -90,7 +90,7 @@
   <div class="card">
     <p class="muted small">
       暗号化が終わると、ここにダウンロードリンクが出ます。
-      <code>archive-encrypted.zip</code>（中に <code>manifest.json</code> と
+      <code>archive-update-encrypted.zip</code>（中に
       <code>data/*.enc.json</code> だけが入っています）を保存して、
       その<strong>暗号文だけ</strong>をアップロード担当に渡してください。
       平文JSONとパスワードは渡さないでください。
@@ -169,7 +169,7 @@ function renderFileList() {
 
 function updateFileStatus() {
   const kinds = new Set([...selected.values()].map((e) => e.kind));
-  const missing = ["meta", "calendar", "stats"].filter((k) => !kinds.has(k));
+  const missing = ["stats"].filter((k) => !kinds.has(k));
   let message = selected.size ? `${selected.size}ファイル選択中。` : "";
   if (selected.size && missing.length) {
     message += ` 注意: ${missing.join(" / ")} がありません（表示に必要です）。`;
@@ -396,8 +396,8 @@ $("encrypt-form").addEventListener("submit", async (event) => {
     status.classList.add("error");
     return;
   }
-  if (password.length < 12) {
-    status.textContent = "パスワードは12文字以上にしてください（16文字以上推奨）。";
+  if (!password) {
+    status.textContent = "いまのパスワードを入れてください。";
     status.classList.add("error");
     return;
   }
@@ -406,23 +406,12 @@ $("encrypt-form").addEventListener("submit", async (event) => {
     status.classList.add("error");
     return;
   }
-  const kinds = new Set([...selected.values()].map((e) => e.kind));
-  if (!kinds.has("meta")) {
-    status.textContent = "meta.json がありません。開くときの照合に必要なので含めてください。";
-    status.classList.add("error");
-    return;
-  }
 
   button.disabled = true;
   $("download-area").innerHTML = "";
   try {
     // アカウントキーは平文manifestに残さない。meta.accounts の並び順で a0, a1… に置き換える。
-    let accountOrder = [];
-    const metaEntry = [...selected.values()].find((e) => e.kind === "meta");
-    try {
-      const meta = JSON.parse(metaEntry.text);
-      accountOrder = (meta.accounts || []).map((a) => a.key);
-    } catch { /* metaは選択時に検証済み */ }
+    const accountOrder = ["merimo_", "NMeri2nd", "tokeleteskert", "nizhidao_ma", "MeriNakamura"];
     const likesKeys = [...new Set(
       [...selected.values()].filter((e) => e.kind === "likes" && e.accountKey)
         .map((e) => e.accountKey)
@@ -432,8 +421,19 @@ $("encrypt-form").addEventListener("submit", async (event) => {
     }
 
     status.textContent = "鍵を導出中…（数秒かかります）";
-    const salt = crypto.getRandomValues(new Uint8Array(16));
+
+    // 既存manifestの公開saltで同じ鍵を導出し、公開済みmeta暗号文でパスワード照合する
+    const salt = Uint8Array.from(atob("ECrivCHyHerHf74BWA1KyA=="), c => c.charCodeAt(0));
     const key = await deriveKey(password, salt);
+    try {
+      await crypto.subtle.decrypt(
+        { name: "AES-GCM", iv: Uint8Array.from(atob("+zjXc03tv8tW3arx"), c => c.charCodeAt(0)),
+           additionalData: new TextEncoder().encode("meta") },
+        key, Uint8Array.from(atob("nST6EEpl8R6Ct6Qw65VeZzhLsozKXpu6e/ZuVV8KvcufMOVQ/N2R0EdmX1cI2eoL/6u+2VGpuxPT47WB/TYlQ7k/EBCA8xE1sD95gbvAMMmm8WD4xYD6nhTR62QxaHY6q6R39krmqeIShM1hetQh3b+NxI+l6Ok5RRFUFRqmUKaHg80A5N126u55pFnBpqswDrxdP/7VECPvGNNTQVpDvUicl1pyStJwvX1WoNUvapnkNWpw41fCeM3H89wukq2HdwRCdqB0e9AktjQrMIdTjW40R7mvrq1OQNZNJC2m+GJrE5SO4VE7MVXv6wd453I1SCb81awbp+F+oThmvrkYd+xAXyxUfQY1yNBl4M8kq2TJT3yDiKXhwznk6ckdgw1qG88Q56kaaxxh33rp27gV1ulmH9XdJ4BCV6ossi+jpqNxzXs6JQms4B8DyxDl28/88tBaGqWipBc3v6/w/gSbePkUtIS3UXWvlpPrFimDVkDTgdoPxDehpKcOKo5pqz7Il7rXotvaQcb6cU+JNtrMKrFiVJLYUpKYjbhe/a2sIS1heNxv1UOp13Xx4Ptx+sOmEPIo3VZuBm8dkC0b2CUOiWkcHr6yePP514ME3E6KnZA7jWEw42JIEOVAkMk7W6kuFQqNwQcrk4u93oGmtJGU221eMbB4YiSyh3gCI7lDZfuKhbKoTeD1vqXZxcXOXjhXd1TSW4KkNtr2B/eXc+WFg2aKSiBLOHuaDHKECzyIF60/784kSNTnFVEgEeMjXcfge0L1U+s5Yfd08Nd3mgtCki+QZFVFTD/WbQ3hOXHq571Oe5v5YQYD9eGBpsoihMc5HiweXUCTgeb4j9T+d2gbWrf1jy0htWW71l1kArYhI3xhcqokV3szSF+4MDENbeL4KQyRbXee7INy73VMSegCtHxw2HnB5guTnmY9wDnAQJJzvi0pbIciLt3N2khgZv4+sRALhJs0aV5hRzl9oSMUajZ520y3CqBu1dUG47yVwy7upfbx/QgR65YyEoEMJwdLCJiHs9L1DqZ1stv40g1YdQaRcksXqhhXonWMRXbqhqugJseh/OZvXF1Fs+rodq5OLQANwM7eR+kVDH1tAgIaYXxlWpyZhdcpa2Vr/ban9r/nFPzoJcLd200sBcQXywdbniDnW9cKvXhYcq0rZulUWJ5RwFGD1fad7ULduIORvzL2/FpOuhXDyz8DDwkAsKezNH2DcZbFb86HGDP9R3VXufjFod7gLo7eRQymB3A26K3PhXrWsmSeg2yXC22irHnO11i7ca3bHioLdiBp8tpDsY1NJmhLGMVKhiWIHbOywk2Y80sZZF6OGJKZK/wpuaQIOmzVxQHiPQ0bWVmjn4="), c => c.charCodeAt(0)));
+    } catch {
+      status.textContent = "パスワードが既存データと一致しません。暗号化を中止しました。";
+      status.classList.add("error"); button.disabled = false; return;
+    }
 
     const shards = [];
     const zipEntries = [];
@@ -467,27 +467,17 @@ $("encrypt-form").addEventListener("submit", async (event) => {
       addDownload(file, new Blob([encJson], { type: "application/json" }), `${name}.enc.json`);
     }
 
-    const manifest = {
-      version: 1,
-      kdf: { name: "PBKDF2", hash: "SHA-256", iterations: ITERATIONS, salt: bytesToB64(salt) },
-      cipher: { name: "AES-GCM", keyLength: 256, ivLength: 12 },
-      shards,
-    };
-    const manifestJson = JSON.stringify(manifest, null, 2);
-    zipEntries.unshift({ path: "data/manifest.json", bytes: new TextEncoder().encode(manifestJson) });
-    addDownload("data/manifest.json（平文・鍵導出パラメータのみ）",
-                new Blob([manifestJson], { type: "application/json" }), "manifest.json");
 
     const zip = makeZip(zipEntries);
     const zipLink = document.createElement("a");
     zipLink.className = "download";
     zipLink.href = URL.createObjectURL(zip);
-    zipLink.download = "archive-encrypted.zip";
-    zipLink.textContent = `★ archive-encrypted.zip まとめて保存（${formatBytes(zip.size)}）`;
+    zipLink.download = "archive-update-encrypted.zip";
+    zipLink.textContent = `★ archive-update-encrypted.zip まとめて保存（${formatBytes(zip.size)}）`;
     $("download-area").prepend(zipLink);
 
     status.textContent =
-      `完了しました（${shards.length}シャード）。archive-encrypted.zip を保存して、暗号文だけを渡してください。` +
+      `完了しました（${shards.length}シャード）。archive-update-encrypted.zip を保存して、暗号文だけを渡してください。` +
       "平文JSONは、渡し終わったらこの端末から削除してください。";
     $("password1").value = "";
     $("password2").value = "";
