@@ -306,7 +306,7 @@ async function deriveKey(password, salt) {
     material,
     { name: "AES-GCM", length: 256 },
     false,
-    ["encrypt"]
+    ["encrypt", "decrypt"]
   );
 }
 
