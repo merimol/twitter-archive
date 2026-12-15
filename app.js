@@ -246,11 +246,14 @@ function ensureLikes() {
     for (const shard of shards) {
       for (const l of shard.likes || []) {
         const [y, m, d] = String(l.date || "").split("-").map(Number);
-        all.push({ id: String(l.id), account: l.account, date: l.date, time: l.time || "",
+        all.push({ id: String(l.id), account: l.account, author: l.author || null,
+          date: l.date, time: l.time || "", seq: l.seq,
           text: l.text || "", year: y, month: m, day: d });
       }
     }
-    all.sort((a, b) => String(b.date).localeCompare(String(a.date)) ||
+    // スペースと同じエクスポート順（seq昇順）。旧シャードは投稿日時の新しい順。
+    if (all.every((l) => typeof l.seq === "number")) all.sort((a, b) => a.seq - b.seq);
+    else all.sort((a, b) => String(b.date).localeCompare(String(a.date)) ||
       String(b.time).localeCompare(String(a.time)));
     data.likes = all;
     return all;
@@ -603,7 +606,7 @@ async function likesViewHtml() {
   const rows = shown.map((l) =>
     `<li class="tweet">${avatar(l.account, 40)}<div class="tweet-body">` +
     `<p class="tweet-text">${tweetTextHtml(l.text, state.likesQuery || null)}</p>` +
-    `<div class="tweet-meta"><span><span class="rose" aria-hidden="true">♥</span> @${esc(l.account)}</span>` +
+    `<div class="tweet-meta"><span><span class="rose" aria-hidden="true">♥</span>${l.author ? " @" + esc(l.author) : ""}</span>` +
     `<a href="https://x.com/i/status/${esc(l.id)}" target="_blank" rel="noreferrer">元のツイート</a></div></div></li>`).join("");
   return `<div class="pad-x head-row"><h1 class="title"><span class="rose" aria-hidden="true">♥</span> いいね</h1>` +
     `<p class="meta-note">全${fmt(total)}件</p></div>` +
@@ -627,6 +630,8 @@ async function likesViewHtml() {
 /* ---------- 頻出ワード ---------- */
 function currentWords() {
   const fw = data.stats?.frequentWords || {};
+  if (state.wordsAccount && state.wordsYear)
+    return fw.byAccountYear?.[state.wordsAccount]?.[String(state.wordsYear)] || [];
   if (state.wordsAccount) return fw.byAccount?.[state.wordsAccount] || [];
   if (state.wordsYear) return fw.byYear?.[String(state.wordsYear)] || [];
   return fw.overall || [];
@@ -647,8 +652,8 @@ async function wordsViewHtml() {
   const list = words.slice(0, 30).map((w, i) =>
     `<li><span class="no">${i + 1}</span><button type="button" data-word="${esc(w.word)}">${esc(w.word)}</button><span class="cnt">${fmt(w.count)}</span></li>`).join("");
   const total = data.meta?.counts?.tweets;
-  const bothNote = state.wordsAccount && state.wordsYear
-    ? `<p class="note-line" style="padding-top:8px">アカウントと年の組み合わせ集計は無いため、アカウント別を表示しています。</p>` : "";
+  const bothNote = state.wordsAccount && state.wordsYear && words.length === 0
+    ? `<p class="note-line" style="padding-top:8px">この組み合わせのツイートはありません。</p>` : "";
   return `<div class="view-pad"><div class="words-head"><h1 class="title">頻出ワード</h1>` +
     `<button type="button" class="btn-share-img" id="words-share">画像で共有</button></div>` +
     `<div class="words-filters"><label>アカウント<select class="select select-sm" id="words-account" aria-label="アカウント">${acctOpts}</select></label>` +

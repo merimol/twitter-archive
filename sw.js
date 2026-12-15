@@ -1,11 +1,11 @@
 "use strict";
 /*
- * Service Worker v2（スペース通りUI）
+ * Service Worker v3（スペース通りUI）
  * - アプリ本体（shell）はネットワーク優先。差し替え直後から新しい画面が出る。
  * - 暗号文シャードは別キャッシュにキャッシュ優先で残す（UI更新で再ダウンロードしない）。
  * - 復号済みデータやパスワードは一切キャッシュしない。
  */
-const SHELL_CACHE = "archive-shell-v2";
+const SHELL_CACHE = "archive-shell-v3";
 const DATA_CACHE = "archive-data-v1";
 const SHELL = [
   "./",
